@@ -143,8 +143,8 @@ LEKTURA dikembangkan sebagai proyek **Tugas Final Praktikum Pemrograman Web 2026
 ### 1. Clone repository dan pasang dependensi
 
 ```bash
-git clone https://github.com/Rayyan-izdihar/FINAL-LEKTURA.git
-cd FINAL-LEKTURA
+git clone https://github.com/Rayyan-izdihar/LEKTURA.git
+cd LEKTURA
 npm install
 ```
 
