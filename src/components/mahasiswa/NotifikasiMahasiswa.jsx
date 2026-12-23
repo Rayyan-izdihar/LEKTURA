@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Bell, CalendarClock, CircleCheck, CircleX, Wallet } from 'lucide-react';
+import { Bell, CalendarClock, CircleCheck, CircleX, Trash2, Wallet } from 'lucide-react';
 import KondisiKosong from '@/components/KondisiKosong';
 import Paginasi from '@/components/Paginasi';
 import { kirimAksi } from '@/lib/aksi';
@@ -27,6 +27,7 @@ export default function NotifikasiMahasiswa() {
     const [versi, setVersi] = useState(0); // naik 1 setiap ada yang ditandai dibaca, memicu muat ulang
     const [galat, setGalat] = useState('');
     const [loadingSemua, setLoadingSemua] = useState(false);
+    const [hapusId, setHapusId] = useState(null); // baris yang sedang meminta konfirmasi hapus
 
     // Server hanya mengirim detik_lalu pada saat data dimuat. Supaya tulisan "x menit lalu" terus berjalan,
     // simpan kapan data dimuat, lalu tambahkan waktu yang sudah lewat sejak itu (diperbarui tiap menit).
@@ -73,6 +74,16 @@ export default function NotifikasiMahasiswa() {
 
     async function tandaiDibaca(id) {
         await kirimAksi('/api/notifications/baca', { id });
+        segarkan();
+    }
+
+    async function hapus(id) {
+        const res = await kirimAksi(`/api/notifications/${id}/hapus`);
+        setHapusId(null);
+        if (!res.ok) {
+            setGalat(res.pesan);
+            return;
+        }
         segarkan();
     }
 
@@ -173,6 +184,26 @@ export default function NotifikasiMahasiswa() {
                                             className="mt-1 cursor-pointer text-xs font-medium underline underline-offset-4 px-3 py-2 hover:text-koral-tua"
                                         >
                                             Tandai dibaca
+                                        </button>
+                                    )}
+
+                                    {hapusId === n.id ? (
+                                        <div className="flex shrink-0 flex-col gap-1.5">
+                                            <button type="button" onClick={() => hapus(n.id)} className={kelasTombolKecil.koral}>
+                                                Ya, hapus
+                                            </button>
+                                            <button type="button" onClick={() => setHapusId(null)} className={kelasTombolKecil.garis}>
+                                                Batal
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            onClick={() => setHapusId(n.id)}
+                                            aria-label={`Hapus notifikasi: ${tampilan.judul}`}
+                                            className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-abu hover:bg-koral/10 hover:text-koral-tua"
+                                        >
+                                            <Trash2 size={17} aria-hidden="true" />
                                         </button>
                                     )}
                                 </li>

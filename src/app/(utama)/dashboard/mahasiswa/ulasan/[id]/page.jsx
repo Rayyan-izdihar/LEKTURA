@@ -7,6 +7,7 @@ import Sampul from '@/components/Sampul';
 import PilihBintang from '@/components/PilihBintang';
 import { formatTanggal } from '@/lib/format';
 import { kelasTombol } from '@/lib/gaya';
+import { kirimAksi } from '@/lib/aksi';
 
 const BATAS = 500;
 
@@ -31,6 +32,8 @@ export default function HalamanUlasan() {
                 
                 const data = await res.json();
                 setPinjaman(data.pinjaman);
+                setRating(data.pinjaman.rating ?? 0);
+                setUlasan(data.pinjaman.ulasan ?? '');
                 setStatus('ada');
             })
             .catch(() => setStatus('galat'));
@@ -47,7 +50,11 @@ export default function HalamanUlasan() {
 
         setLoading(true);
         try {
-            const hasil = await kirimAksi('/api/reviews', {loan_id: Number(id), rating, ulasan});
+            const hasil = await kirimAksi(pinjaman.sudah_diulas ? `/api/reviews/${id}` : '/api/reviews', {
+                loan_id: Number(id),
+                rating,
+                ulasan,
+            });
 
             if (!hasil.ok) {
                 setError(hasil.pesan);
@@ -90,13 +97,10 @@ export default function HalamanUlasan() {
         );
     }
 
-    // Ulasan hanya untuk transaksi Selesai yang belum diulas
+    // Ulasan hanya untuk transaksi Selesai. Kalau sudah diulas, formulir menjadi mode edit.
     const tidakBisa =
-        pinjaman.status !== 'Selesai'
-            ? 'Ulasan hanya dapat ditulis setelah buku selesai dipinjam.'
-            : pinjaman.sudah_diulas
-              ? 'Kamu sudah menulis ulasan untuk peminjaman ini.'
-              : '';
+        pinjaman.status !== 'Selesai' ? 'Ulasan hanya dapat ditulis setelah buku selesai dipinjam.' : '';
+    const modeEdit = pinjaman.sudah_diulas;
 
     return (
         <div className="mx-auto max-w-5xl py-4 md:py-8">
@@ -130,7 +134,7 @@ export default function HalamanUlasan() {
 
                 {/* Kanan: formulir */}
                 <section className="bg-kertas px-6 py-8 sm:px-10 sm:py-10">
-                    <h1 className="font-judul text-3xl">Tulis ulasan</h1>
+                    <h1 className="font-judul text-3xl">{modeEdit ? 'Edit ulasan' : 'Tulis ulasan'}</h1>
                     <p className="mt-1 text-sm text-tinta-lembut">Bagaimana pendapatmu tentang buku ini?</p>
 
                     {tidakBisa ? (
@@ -170,7 +174,7 @@ export default function HalamanUlasan() {
 
                             <div className="flex flex-wrap items-center gap-3 border-t border-garis pt-6">
                                 <button type="submit" disabled={loading} className={kelasTombol.koral}>
-                                    {loading ? 'Menyimpan...' : 'Kirim ulasan'}
+                                    {loading ? 'Menyimpan...' : modeEdit ? 'Simpan perubahan' : 'Kirim ulasan'}
                                 </button>
                                 <Link href="/dashboard/mahasiswa" className={kelasTombol.garis}>
                                     Batal

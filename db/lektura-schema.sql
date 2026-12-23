@@ -93,6 +93,8 @@ CREATE TABLE notifications (
     )),
     pesan TEXT NOT NULL,
     dibaca BOOLEAN NOT NULL DEFAULT FALSE,
+    -- TRUE = disembunyikan mahasiswa (baris tidak dibuang agar pengingat tidak dibuat ulang)
+    dihapus BOOLEAN NOT NULL DEFAULT FALSE,
     dibuat_pada TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     -- satu jenis notifikasi hanya boleh muncul sekali per transaksi
     UNIQUE (loan_id, tipe)

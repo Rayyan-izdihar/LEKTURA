@@ -14,6 +14,7 @@ export async function buatNotifikasi({ userId, loanId, tipe, pesan }, db = { que
          DO UPDATE SET
              pesan = EXCLUDED.pesan,
              dibaca = FALSE,
+             dihapus = FALSE,
              dibuat_pada = CURRENT_TIMESTAMP`,
         [userId, loanId, tipe, pesan]
     );

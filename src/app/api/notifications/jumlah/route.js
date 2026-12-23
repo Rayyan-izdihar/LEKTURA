@@ -14,7 +14,7 @@ export async function GET() {
         await buatPengingatJatuhTempo(sesi.id);
 
         const hasil = await query(
-            'SELECT COUNT(*)::int AS jumlah FROM notifications WHERE user_id = $1 AND NOT dibaca',
+            'SELECT COUNT(*)::int AS jumlah FROM notifications WHERE user_id = $1 AND NOT dibaca AND NOT dihapus',
             [sesi.id]
         );
         return NextResponse.json({ belum_dibaca: hasil.rows[0].jumlah });

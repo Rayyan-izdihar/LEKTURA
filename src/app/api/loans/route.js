@@ -34,9 +34,10 @@ export async function GET() {
                     (l.status = 'Sedang Dipinjam'
                         AND l.status_perpanjangan = 'Tidak Ada'
                         AND CURRENT_DATE <= l.tanggal_jatuh_tempo) AS bisa_diperpanjang,
-                    EXISTS (SELECT 1 FROM reviews r WHERE r.loan_id = l.id) AS sudah_diulas
+                    r.id IS NOT NULL AS sudah_diulas, r.rating, r.ulasan
              FROM loans l
              JOIN books b ON b.id = l.book_id
+             LEFT JOIN reviews r ON r.loan_id = l.id
              WHERE l.user_id = $1
              ORDER BY l.tanggal_pengajuan DESC, l.id DESC`,
             [sesi.id]

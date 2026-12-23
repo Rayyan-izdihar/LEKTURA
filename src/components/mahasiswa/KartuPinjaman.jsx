@@ -1,9 +1,10 @@
 'use client';
 import { useState } from 'react';
-import { Hourglass } from 'lucide-react';
+import { Hourglass, MessageSquareQuote, X } from 'lucide-react';
+import Dialog from '@/components/Dialog';
 import Sampul from '@/components/Sampul';
 import StatusPil from '@/components/StatusPil';
-import { kelasPanel, kelasTombol } from '@/lib/gaya';
+import { kelasPanel, kelasTombol, kelasTombolKecil } from '@/lib/gaya';
 import { formatRupiah, formatTanggal } from '@/lib/format';
 import { kirimAksi } from '@/lib/aksi';
 
@@ -30,6 +31,8 @@ export default function KartuPinjaman({ pinjaman, onUbah }) {
     const [alasan, setAlasan] = useState('');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
+    const [konfirmasi, setKonfirmasi] = useState(null); // null | 'pinjam' | 'perpanjangan'
+    const [lihatAlasan, setLihatAlasan] = useState(false);
 
     const menunggu = pinjaman.status === 'Menunggu Konfirmasi';
     const terlambat = pinjaman.sisa_hari !== null && pinjaman.sisa_hari < 0;
@@ -56,12 +59,34 @@ export default function KartuPinjaman({ pinjaman, onUbah }) {
         onUbah();
     }
 
+    function tutupKonfirmasi() {
+        setKonfirmasi(null);
+        setError('');
+    }
+
+    async function batalkan() {
+        const jalur = konfirmasi === 'pinjam' ? 'batal' : 'perpanjangan/batal';
+        setError('');
+        setLoading(true);
+        const res = await kirimAksi(`/api/loans/${pinjaman.id}/${jalur}`);
+        setLoading(false);
+
+        if (!res.ok) {
+            setError(res.pesan);
+            onUbah();
+            return;
+        }
+
+        tutupKonfirmasi();
+        onUbah();
+    }
+
 
     return (
         <li className={`${kelasPanel} flex gap-4 p-4 sm:gap-5 sm:p-5`}>
             <Sampul src={pinjaman.sampul} judul={pinjaman.judul} className="w-20 shrink-0 self-start sm:w-24" />
 
-            <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 flex-1 flex-col">
                 <div className="flex flex-wrap items-center gap-2">
                     <StatusPil nada={menunggu ? 'kuning' : 'tinta'}>{pinjaman.status}</StatusPil>
 
@@ -93,6 +118,14 @@ export default function KartuPinjaman({ pinjaman, onUbah }) {
                     </div>
                 )}
 
+                {menunggu && (
+                    <div className="mt-auto pt-4">
+                        <button type="button" onClick={() => setKonfirmasi('pinjam')} className={kelasTombolKecil.garis}>
+                            <X size={14} aria-hidden="true" /> Batalkan pengajuan
+                        </button>
+                    </div>
+                )}
+
                 {!menunggu && (
                     <>
                         <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-garis bg-garis text-sm">
@@ -120,7 +153,9 @@ export default function KartuPinjaman({ pinjaman, onUbah }) {
                 {/* Bagian perpanjangan */}
                 {pinjaman.status_perpanjangan === 'Diajukan' && (
                     <p className="mt-3 text-sm text-tinta-lembut">
-                        Perpanjangan menunggu persetujuan pegawai.
+                        {terlambat
+                            ? 'Menunggu keputusan pegawai. Denda di atas belum final dan masih bisa hilang atau berkurang.'
+                            : 'Perpanjangan menunggu persetujuan pegawai.'}
                     </p>
                 )}
                 {pinjaman.status_perpanjangan === 'Disetujui' && (
@@ -139,54 +174,137 @@ export default function KartuPinjaman({ pinjaman, onUbah }) {
                     </p>
                 )}
 
-                {pinjaman.bisa_diperpanjang && (
-                    <div className="mt-4 border-t border-dashed border-garis pt-4">
-                        {!formTerbuka ? (
-                            <button
-                                type="button"
-                                onClick={() => setFormTerbuka(true)}
-                                className={kelasTombol.garis}
-                            >
-                                Ajukan Perpanjangan
+                <div className="mt-auto">
+                    {pinjaman.status_perpanjangan !== 'Tidak Ada' && (
+                        <div className="mt-4 flex flex-wrap gap-2 border-t border-dashed border-garis pt-4">
+                            <button type="button" onClick={() => setLihatAlasan(true)} className={kelasTombolKecil.garis}>
+                                <MessageSquareQuote size={14} aria-hidden="true" /> Lihat alasan
                             </button>
-                        ) : (
-                            <form onSubmit={kirimPerpanjangan} className="space-y-3">
-                                <label className="block">
-                                    <span className="mb-1.5 block text-sm font-medium">
-                                        Alasan perpanjangan (opsional)
-                                    </span>
-                                    <textarea
-                                        value={alasan}
-                                        onChange={(e) => setAlasan(e.target.value)}
-                                        maxLength={200}
-                                        rows={2}
-                                        className="w-full rounded-xl border border-garis bg-krem px-4 py-2.5 text-sm focus:border-tinta"
-                                    />
-                                </label>
+                            {pinjaman.status_perpanjangan === 'Diajukan' && (
+                                <button type="button" onClick={() => setKonfirmasi('perpanjangan')} className={kelasTombolKecil.garis}>
+                                    <X size={14} aria-hidden="true" /> Batalkan perpanjangan
+                                </button>
+                            )}
+                        </div>
+                    )}
 
-                                {error && (
-                                    <p role="alert" className="rounded-xl bg-koral/10 px-4 py-2.5 text-sm text-koral-tua">
-                                        {error}
-                                    </p>
-                                )}
+                    {pinjaman.bisa_diperpanjang && (
+                        <div className="mt-4 border-t border-dashed border-garis pt-4">
+                            {!formTerbuka ? (
+                                <button
+                                    type="button"
+                                    onClick={() => setFormTerbuka(true)}
+                                    className={kelasTombolKecil.garis}
+                                >
+                                    Ajukan Perpanjangan
+                                </button>
+                            ) : (
+                                <form onSubmit={kirimPerpanjangan} className="space-y-3">
+                                    <label className="block">
+                                        <span className="mb-1.5 block text-sm font-medium">
+                                            Alasan perpanjangan (opsional)
+                                        </span>
+                                        <textarea
+                                            value={alasan}
+                                            onChange={(e) => setAlasan(e.target.value)}
+                                            maxLength={200}
+                                            rows={2}
+                                            className="w-full rounded-xl border border-garis bg-krem px-4 py-2.5 text-sm focus:border-tinta"
+                                        />
+                                    </label>
 
-                                <div className="flex gap-2">
-                                    <button type="submit" disabled={loading} className={kelasTombol.gelap}>
-                                        {loading ? 'Mengirim...' : 'Kirim pengajuan'}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setFormTerbuka(false)}
-                                        className={kelasTombol.garis}
-                                    >
-                                        Batal
-                                    </button>
-                                </div>
-                            </form>
-                        )}
-                    </div>
-                )}
+                                    {error && (
+                                        <p role="alert" className="rounded-xl bg-koral/10 px-4 py-2.5 text-sm text-koral-tua">
+                                            {error}
+                                        </p>
+                                    )}
+
+                                    <div className="flex gap-2">
+                                        <button type="submit" disabled={loading} className={kelasTombol.gelap}>
+                                            {loading ? 'Mengirim...' : 'Kirim pengajuan'}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setFormTerbuka(false)}
+                                            className={kelasTombol.garis}
+                                        >
+                                            Batal
+                                        </button>
+                                    </div>
+                                </form>
+                            )}
+                        </div>
+                    )}
+                </div>
             </div>
+
+            <Dialog buka={lihatAlasan} onTutup={() => setLihatAlasan(false)} judul="Alasan perpanjangan">
+                <p className="text-sm text-tinta-lembut">{pinjaman.judul}</p>
+                <figure className="mt-3 rounded-2xl rounded-tl-sm border border-dashed border-garis bg-krem px-4 py-4">
+                    <blockquote className="break-words font-judul text-lg italic">
+                        {pinjaman.alasan_perpanjangan ? `“${pinjaman.alasan_perpanjangan}”` : 'Tanpa alasan tertulis.'}
+                    </blockquote>
+                    {pinjaman.tanggal_pengajuan_perpanjangan && (
+                        <figcaption className="mt-3 text-xs text-abu">
+                            Diajukan {formatTanggal(pinjaman.tanggal_pengajuan_perpanjangan)}
+                        </figcaption>
+                    )}
+                </figure>
+            </Dialog>
+
+            <Dialog
+                buka={konfirmasi !== null}
+                onTutup={tutupKonfirmasi}
+                judul={konfirmasi === 'pinjam' ? 'Batalkan pengajuan pinjam?' : 'Batalkan perpanjangan?'}
+            >
+                {konfirmasi === 'pinjam' ? (
+                    <p className="text-sm text-tinta-lembut">
+                        Pengajuan <span className="font-medium text-tinta">{pinjaman.judul}</span> akan dihapus dan tidak
+                        masuk riwayat.
+                    </p>
+                ) : terlambat ? (
+                    <div className="space-y-3 text-sm">
+                        <p className="text-tinta-lembut">
+                            Denda {formatRupiah(pinjaman.denda)} belum final. Bandingkan dulu sebelum membatalkan:
+                        </p>
+                        <div className="rounded-xl bg-hijau-muda px-4 py-3 text-hijau">
+                            <p className="font-semibold">Kalau tetap menunggu</p>
+                            <p className="mt-1">
+                                Disetujui: jatuh tempo menjadi {formatTanggal(pinjaman.jatuh_tempo_baru)}
+                                {-pinjaman.sisa_hari <= pinjaman.maksimal_pinjam ? ', denda hilang.' : ', denda berkurang.'}
+                            </p>
+                            <p className="mt-1">
+                                Ditolak: denda hilang jika buku kembali paling lambat sehari setelah penolakan.
+                            </p>
+                        </div>
+                        <div className="rounded-xl bg-koral/10 px-4 py-3 text-koral-tua">
+                            <p className="font-semibold">Kalau dibatalkan sekarang</p>
+                            <p className="mt-1">
+                                Denda {formatRupiah(pinjaman.denda)} langsung berlaku, terus bertambah, dan
+                                perpanjangan tidak bisa diajukan lagi.
+                            </p>
+                        </div>
+                    </div>
+                ) : (
+                    <p className="text-sm text-tinta-lembut">
+                        Jatuh tempo tetap {formatTanggal(pinjaman.tanggal_jatuh_tempo)}. Kamu masih bisa mengajukan lagi
+                        sebelum tanggal itu lewat.
+                    </p>
+                )}
+                {error && (
+                    <p role="alert" className="mt-3 text-sm text-koral-tua">
+                        {error}
+                    </p>
+                )}
+                <div className="mt-4 flex justify-end gap-2">
+                    <button type="button" onClick={tutupKonfirmasi} className={kelasTombol.garis}>
+                        Kembali
+                    </button>
+                    <button type="button" onClick={batalkan} disabled={loading} className={kelasTombol.koral}>
+                        {loading ? 'Membatalkan...' : 'Ya, batalkan'}
+                    </button>
+                </div>
+            </Dialog>
         </li>
     );
 }

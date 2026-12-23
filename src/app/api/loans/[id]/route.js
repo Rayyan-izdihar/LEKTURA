@@ -20,9 +20,10 @@ export async function GET(request, { params }) {
             `SELECT l.id, l.status,
                     to_char(l.tanggal_kembali, 'YYYY-MM-DD') AS tanggal_kembali,
                     b.id AS book_id, b.judul, b.penulis, b.sampul,
-                    EXISTS (SELECT 1 FROM reviews r WHERE r.loan_id = l.id) AS sudah_diulas
+                    r.id IS NOT NULL AS sudah_diulas, r.rating, r.ulasan
              FROM loans l
              JOIN books b ON b.id = l.book_id
+             LEFT JOIN reviews r ON r.loan_id = l.id
              WHERE l.id = $1 AND l.user_id = $2`,
             [id, sesi.id]
         );

@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { TriangleAlert } from 'lucide-react';
+import Bintang from '@/components/Bintang';
+import KutipanUlasan from '@/components/mahasiswa/KutipanUlasan';
 import KartuPinjaman from '@/components/mahasiswa/KartuPinjaman';
 import NotifikasiMahasiswa from '@/components/mahasiswa/NotifikasiMahasiswa';
 import Sampul from '@/components/Sampul';
@@ -10,50 +12,62 @@ import StatusPil from '@/components/StatusPil';
 import { kelasPanel, kelasTombol, kelasTombolKecil } from '@/lib/gaya';
 import { formatRupiah, formatTanggal } from '@/lib/format';
 
-const NADA_STATUS = { Selesai: 'hijau', Ditolak: 'koral' };
-const NADA_DENDA = { Tertunggak: 'koral', Lunas: 'hijau' };
+const WARNA_STATUS = { Selesai: 'text-hijau', Ditolak: 'text-koral-tua' };
 
-// Satu baris di bagian riwayat (transaksi yang sudah Selesai atau Ditolak)
-function BarisRiwayat({ p }) {
+// Satu baris di bagian riwayat. Selalu tiga baris teks supaya tinggi semua baris sama.
+function BarisRiwayat({ p, onUbah }) {
     const selesai = p.status === 'Selesai';
+    const adaDenda = p.status_denda !== 'Tidak Ada';
+
+    let catatan = 'Belum diulas';
+    if (!selesai) {
+        catatan = p.alasan_penolakan ? `Alasan: ${p.alasan_penolakan}` : 'Tanpa alasan tertulis';
+    } else if (p.sudah_diulas) {
+        catatan = p.ulasan ? `“${p.ulasan}”` : 'Hanya rating, tanpa catatan';
+    }
 
     return (
-        <li className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:px-5">
+        <li className="flex items-center gap-4 p-4 sm:px-5">
             <Sampul src={p.sampul} judul={p.judul} className="w-11 shrink-0" />
 
-            <div className="min-w-0 flex-1 basis-48">
-                <Link href={`/buku/${p.book_id}`} className="font-judul text-lg leading-snug hover:underline">
+            <div className="min-w-0 flex-1">
+                <Link href={`/buku/${p.book_id}`} className="block truncate font-judul text-lg leading-snug hover:underline">
                     {p.judul}
                 </Link>
 
                 <p className="mt-0.5 text-xs text-abu">
+                    <span className={`font-semibold ${WARNA_STATUS[p.status]}`}>{p.status}</span>{' '}
                     {selesai
-                        ? `Dipinjam ${formatTanggal(p.tanggal_pinjam)}, dikembalikan ${formatTanggal(p.tanggal_kembali)}`
-                        : `Diajukan ${formatTanggal(p.tanggal_pengajuan)}`}
+                        ? `${formatTanggal(p.tanggal_pinjam)} sampai ${formatTanggal(p.tanggal_kembali)}`
+                        : `diajukan ${formatTanggal(p.tanggal_pengajuan)}`}
                 </p>
+                
+                {adaDenda && (
+                    <span className="shrink-0 text-xs font-medium text-koral-tua">
+                        Denda {formatRupiah(p.denda)} {p.status_denda.toLowerCase()}
+                    </span>
+                )}
 
-                {p.status === 'Ditolak' && p.alasan_penolakan && (
-                    <p className="mt-0.5 text-xs text-koral-tua">Alasan: {p.alasan_penolakan}</p>
-                )}
-                {selesai && p.status_denda !== 'Tidak Ada' && (
-                    <p className="mt-0.5 text-xs text-koral">
-                        Terlambat {p.hari_terlambat} hari, denda {formatRupiah(p.denda)}
+                <div className="mt-1.5 flex h-5 items-center gap-2 text-sm">
+                    {p.sudah_diulas && (
+                        <span className="shrink-0">
+                            <Bintang nilai={p.rating} ukuran={13} />
+                        </span>
+                    )}
+                    <p className={`truncate ${p.sudah_diulas ? 'font-judul italic text-tinta-lembut' : 'text-abu'}`}>
+                        {catatan}
                     </p>
-                )}
+                </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-                <StatusPil nada={NADA_STATUS[p.status] ?? 'netral'}>{p.status}</StatusPil>
-
-                {p.status_denda !== 'Tidak Ada' && (
-                    <StatusPil nada={NADA_DENDA[p.status_denda]}>Denda {p.status_denda.toLowerCase()}</StatusPil>
-                )}
+            {/* Lebar tetap supaya tombol semua baris sejajar */}
+            <div className="flex w-28 shrink-0 justify-end">
                 {selesai && !p.sudah_diulas && (
-                    <Link href={`/dashboard/mahasiswa/ulasan/${p.id}`} className={kelasTombolKecil.garis}>
+                    <Link href={`/dashboard/mahasiswa/ulasan/${p.id}`} className={`${kelasTombolKecil.gelap} w-full`}>
                         Tulis ulasan
                     </Link>
                 )}
-                {selesai && p.sudah_diulas && <span className="text-xs text-abu">Sudah diulas</span>}
+                {selesai && p.sudah_diulas && <KutipanUlasan pinjaman={p} onUbah={onUbah} />}
             </div>
         </li>
     );
@@ -214,7 +228,7 @@ export default function DashboardMahasiswa() {
                 ) : (
                     <ul className={`${kelasPanel} mt-4 divide-y divide-garis`}>
                         {riwayat.map((p) => (
-                            <BarisRiwayat key={p.id} p={p} />
+                            <BarisRiwayat key={p.id} p={p} onUbah={muat} />
                         ))}
                     </ul>
                 )}

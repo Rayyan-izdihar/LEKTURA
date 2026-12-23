@@ -21,7 +21,7 @@ export async function GET(request) {
             `SELECT COUNT(*)::int AS total,
                     COUNT(*) FILTER (WHERE NOT dibaca)::int AS belum_dibaca
              FROM notifications
-             WHERE user_id = $1`,
+             WHERE user_id = $1 AND NOT dihapus`,
             [sesi.id]
         );
         const { total, belum_dibaca: belumDibaca } = hitung.rows[0];
@@ -33,7 +33,7 @@ export async function GET(request) {
             `SELECT id, loan_id, tipe, pesan, dibaca,
                     FLOOR(EXTRACT(EPOCH FROM (NOW() - dibuat_pada)))::int AS detik_lalu
              FROM notifications
-             WHERE user_id = $1
+             WHERE user_id = $1 AND NOT dihapus
              ORDER BY dibuat_pada DESC, id DESC
              LIMIT $2 OFFSET $3`,
             [sesi.id, limit, (halaman - 1) * limit]

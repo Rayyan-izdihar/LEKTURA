@@ -28,6 +28,7 @@ export async function buatPengingatJatuhTempo(userId) {
          ON CONFLICT (loan_id, tipe) DO UPDATE
          SET pesan = EXCLUDED.pesan,
              dibaca = FALSE,
+             dihapus = FALSE,
              dibuat_pada = EXCLUDED.dibuat_pada
          WHERE notifications.pesan <> EXCLUDED.pesan`,
         [userId]
