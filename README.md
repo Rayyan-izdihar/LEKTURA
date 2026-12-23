@@ -40,7 +40,7 @@ LEKTURA dikembangkan sebagai proyek **Tugas Final Praktikum Pemrograman Web 2026
   </tr>
   <tr>
     <td><strong>Mahasiswa</strong></td>
-    <td>Mengajukan peminjaman, memantau transaksi dan riwayat, mengajukan perpanjangan, membaca notifikasi, serta memberi ulasan setelah transaksi selesai.</td>
+    <td>Mengajukan dan membatalkan peminjaman, memantau transaksi dan riwayat, mengajukan dan membatalkan perpanjangan serta melihat alasannya, membaca dan menghapus notifikasi, serta menulis, mengedit, dan menghapus ulasan.</td>
   </tr>
   <tr>
     <td><strong>Pegawai</strong></td>
@@ -56,7 +56,7 @@ LEKTURA dikembangkan sebagai proyek **Tugas Final Praktikum Pemrograman Web 2026
   <tr>
     <td width="50%" valign="top">
       <h3>Notification Log System</h3>
-      Mencatat keputusan peminjaman dan perpanjangan, pengingat jatuh tempo, serta informasi denda. Mahasiswa dapat membaca dan menandai notifikasi.
+      Mencatat keputusan peminjaman dan perpanjangan, pengingat jatuh tempo, serta informasi denda. Mahasiswa dapat membaca, menandai, dan menghapus notifikasi satu per satu.
     </td>
     <td width="50%" valign="top">
       <h3>Export &amp; Analytic Reports</h3>
@@ -237,6 +237,11 @@ Pengujian berikut dilakukan secara manual menggunakan akun demo. Hasil yang diha
 | 10 | Notification Log System | Notifikasi keputusan, pengingat jatuh tempo, dan denda tampil; status baca dapat diperbarui. | ✅ |
 | 11 | Analitik dan ekspor | Admin melihat ringkasan dan dapat mengunduh laporan transaksi serta denda `.xlsx`. | ✅ |
 | 12 | Proteksi API | Endpoint privat menolak sesi tanpa autentikasi (**401**) dan role tanpa izin (**403**). | ✅ |
+| 13 | Pembatalan peminjaman | Pengajuan berstatus **Menunggu Konfirmasi** terhapus dan tidak masuk riwayat. Pengajuan yang sudah diproses tidak bisa dibatalkan. | ✅ |
+| 14 | Pembatalan perpanjangan | Status kembali **Tidak Ada**. Sebelum jatuh tempo bisa diajukan lagi; jika sudah lewat, muncul peringatan dan denda langsung berlaku. | ✅ |
+| 15 | Alasan perpanjangan | Mahasiswa dapat melihat alasan yang pernah dikirim melalui tombol **Lihat alasan**. | ✅ |
+| 16 | Edit dan hapus ulasan | Perubahan ulasan tersimpan. Setelah dihapus, ulasan baru dapat ditulis untuk transaksi yang sama. | ✅ |
+| 17 | Hapus notifikasi | Notifikasi yang dihapus tidak muncul lagi setelah halaman dimuat ulang, kecuali ada kabar baru untuk transaksi itu. | ✅ |
 
 Status transaksi yang digunakan: `Menunggu Konfirmasi`, `Sedang Dipinjam`, `Ditolak`, dan `Selesai`. Status perpanjangan: `Tidak Ada`, `Diajukan`, `Disetujui`, dan `Ditolak`. Status denda: `Tidak Ada`, `Tertunggak`, dan `Lunas`; label **Berjalan** dihitung ketika pinjaman aktif melewati jatuh tempo.
 
@@ -306,6 +311,12 @@ erDiagram
 
 - Proses yang mengubah beberapa data menggunakan transaksi PostgreSQL agar perubahan tetap konsisten.
 
+- Pengajuan pinjam yang dibatalkan dihapus permanen dari `loans` karena stok belum berkurang.
+
+- Perpanjangan hanya bisa dibatalkan selama berstatus `Diajukan`. Jatuh tempo tidak berubah, sehingga pinjaman yang sudah lewat langsung terkena denda.
+
+- Notifikasi yang dihapus hanya ditandai pada kolom `notifications.dihapus`, agar pengingat yang sama tidak dibuat ulang.
+
 <a id="keamanan"></a>
 ## 🔒 Keamanan dan Catatan Implementasi
 
@@ -331,4 +342,4 @@ erDiagram
 
 ---
 
-<p align="center"><strong>LEKTURA</strong><br /><sub>Tugas Final Praktikum Pemrograman Web 2026 · Sistem Informasi Perpustakaan Kampus</sub></p>
+<p align="center"><strong>LEKTURA</strong><br /><sub>Praktikum Pemrograman Web 2026 · Sistem Informasi Perpustakaan Kampus</sub></p>
